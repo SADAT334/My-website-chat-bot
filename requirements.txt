@@ -1,6 +1,5 @@
 
 gradio
-spaces
 python-dotenv
 pypdf
 google-genai

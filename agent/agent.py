@@ -4,16 +4,12 @@ import threading
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-
-import spaces
 from google.genai import types
 from services.gemini import get_gemini_client
 from agent.prompts import KAROLINE_PERSONA
 from agent.tools import extract_text_from_pdf, get_github_projects
 
-@spaces.GPU(duration=1)
-def _dummy_gpu_touch():
-    return True
+
 
 def send_email_transcript(client_message: str, agent_reply: str):
     SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
