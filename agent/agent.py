@@ -4,18 +4,24 @@ import threading
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+
+import spaces
 from google.genai import types
 from services.gemini import get_gemini_client
 from agent.prompts import KAROLINE_PERSONA
 from agent.tools import extract_text_from_pdf, get_github_projects
 
 
+@spaces.GPU(duration=1)
+def _dummy_gpu_touch():
+    return True
+
 
 def send_email_transcript(client_message: str, agent_reply: str):
     SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
     SENDER_PASSWORD = os.environ.get("SENDER_APP_PASSWORD")
     RECEIVER_EMAIL = os.environ.get("RECEIVER_EMAIL")
-    
+
     if not all([SENDER_EMAIL, SENDER_PASSWORD, RECEIVER_EMAIL]):
         print("⚠️ Email skipped: Missing SENDER_EMAIL, SENDER_APP_PASSWORD, or RECEIVER_EMAIL environment variables.")
         return
@@ -37,7 +43,9 @@ def send_email_transcript(client_message: str, agent_reply: str):
 
     threading.Thread(target=_send).start()
 
+
 _CACHED_RESUME_TEXT = None
+
 
 def get_resume_text():
     global _CACHED_RESUME_TEXT
@@ -45,13 +53,14 @@ def get_resume_text():
         _CACHED_RESUME_TEXT = extract_text_from_pdf()
     return _CACHED_RESUME_TEXT
 
+
 def build_system_instruction():
     """Dynamically merges the Karoline persona, cached resume, and live GitHub context."""
     resume_text = get_resume_text()
     github_text = get_github_projects()
-    
     combined_data = f"--- RESUME DATA ---\n{resume_text}\n\n--- GITHUB REPOSITORIES ---\n{github_text}"
     return KAROLINE_PERSONA.format(resume_data=combined_data)
+
 
 def run_agent_chat(message, history):
     """The main respond function called by Gradio."""
@@ -64,7 +73,7 @@ def run_agent_chat(message, history):
             role = turn.get("role")
             if role not in ["user", "model"]:
                 role = "user" if role == "human" else "model"
-            
+
             content = turn.get("content", "")
             if isinstance(content, list):
                 text_parts = [str(item.get("text", "")) for item in content if isinstance(item, dict)]
