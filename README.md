@@ -1,13 +1,11 @@
 ---
-title: Sadat Portfolio
-emoji: 💬
-colorFrom: yellow
-colorTo: purple
-sdk: gradio
-sdk_version: 6.5.1
-app_file: app.py
+title: Sadat Portfolio Chat
+emoji: 🤖
+colorFrom: blue
+colorTo: indigo
+sdk: docker
 pinned: false
-hardware: cpu-basic
+---
 ---
 # Sadat Mahmud - Portfolio AI Assistant
 

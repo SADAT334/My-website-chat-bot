@@ -1,7 +1,7 @@
-gradio
-python-dotenv
-pypdf
-google-genai
 fastapi
 uvicorn
-spaces
+google-genai
+python-dotenv
+pypdf
+requests
+pydantic
