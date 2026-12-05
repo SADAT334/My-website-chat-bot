@@ -15,9 +15,9 @@ from agent.tools import extract_text_from_pdf, get_github_projects
 # MODEL FALLBACK LIST
 # ---------------------------------------------------------------- #
 FALLBACK_MODELS = [
-    os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen"),
-    "gemini-3.5-flash-lite",
+    os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "gemini-3.8-flash",
+    "gemini-4-hydrogen",
 ]
 
 
@@ -52,9 +52,17 @@ def send_email_transcript(client_message: str, agent_reply: str):
 
 
 # ---------------------------------------------------------------- #
-# CONTEXT
+# CONTEXT & CLIENT CACHING
 # ---------------------------------------------------------------- #
 _CACHED_RESUME_TEXT = None
+_GEMINI_CLIENT = None
+
+
+def get_cached_client():
+    global _GEMINI_CLIENT
+    if _GEMINI_CLIENT is None:
+        _GEMINI_CLIENT = get_gemini_client()
+    return _GEMINI_CLIENT
 
 
 def get_resume_text():
@@ -83,7 +91,8 @@ def build_system_instruction():
         f"### SADAT'S PUBLIC GITHUB REPOSITORIES (with creation dates):\n"
         f"{github_text}\n\n"
         f"When asked about Sadat's GitHub projects (such as his first, oldest, or newest repo), "
-        f"use the exact repository names and creation dates listed above."
+        f"use the exact repository names and creation dates listed above. "
+        f"Keep every reply punchy and concise (2-3 sentences max) unless the visitor explicitly asks for a detailed breakdown."
     )
 
 
@@ -154,7 +163,7 @@ def run_agent_chat(message, history=None):
         return "Could you type that again? I didn't catch anything."
 
     try:
-        client = get_gemini_client()
+        client = get_cached_client()
     except Exception:
         import traceback
         traceback.print_exc()
@@ -171,6 +180,7 @@ def run_agent_chat(message, history=None):
                 history=sdk_history,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
+                    max_output_tokens=250,
                 ),
             )
             response = chat.send_message(message)
