@@ -1,4 +1,4 @@
-# services/app.py
+import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -29,5 +29,7 @@ def health_check():
 
 @app.post("/chat")
 def chat(req: ChatRequest):
+    t_start = time.time()
     reply = run_agent_chat(req.message, req.history)
+    print(f"⏱️ Total /chat time: {round(time.time() - t_start, 2)}s")
     return {"reply": reply}
