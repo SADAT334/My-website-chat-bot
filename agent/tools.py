@@ -48,6 +48,7 @@ def get_github_projects(username: str = "SADAT334") -> str:
 
     if _GITHUB_CACHE is not None and (now - _GITHUB_CACHE_TIME) < 3600:
         return _GITHUB_CACHE
+    print("🌐 GITHUB CACHE MISS - fetching from GitHub API...")
 
     try:
         url = f"https://api.github.com/users/{username}/repos?sort=created&direction=desc&per_page=15"
@@ -69,4 +70,4 @@ def get_github_projects(username: str = "SADAT334") -> str:
         return "Could not retrieve GitHub data at the moment."
     except Exception as e:
         return f"GitHub fetch error: {e}"
-    
+
