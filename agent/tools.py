@@ -1,10 +1,14 @@
 # agent/tools.py
 import os
 import requests
+import time
 from pypdf import PdfReader
 
 # Global cache for resume text
 _RESUME_CACHE = None
+# Global cache for GitHub data
+_GITHUB_CACHE = None
+_GITHUB_CACHE_TIME = 0
 
 def extract_text_from_pdf() -> str:
     """Extracts all text content from Sadat's resume PDF file with built-in caching."""
@@ -37,22 +41,29 @@ def extract_text_from_pdf() -> str:
         return f"Error extracting resume text: {e}"
 
 def get_github_projects(username: str = "SADAT334") -> str:
-    """Fetches public repositories and tech stacks for a given GitHub user."""
+    """Fetches public repositories and tech stacks with a 1-hour TTL cache."""
+    global _GITHUB_CACHE, _GITHUB_CACHE_TIME
+    now = time.time()
+
+    if _GITHUB_CACHE is not None and (now - _GITHUB_CACHE_TIME) < 3600:
+        return _GITHUB_CACHE
+
     try:
         url = f"https://api.github.com/users/{username}/repos"
-        # Adding a User-Agent is a best practice to prevent GitHub API rejections
         headers = {"User-Agent": "Portfolio-Agent"}
         response = requests.get(url, headers=headers, timeout=5)
-        
+
         if response.status_code == 200:
             repos = response.json()
             project_summaries = []
-            for repo in repos[:8]:  # Grabs the top 8 public repositories
+            for repo in repos[:8]:
                 name = repo.get("name")
                 desc = repo.get("description", "No description provided")
                 lang = repo.get("language", "Various")
                 project_summaries.append(f"- **{name}** ({lang}): {desc}")
-            return "\n".join(project_summaries)
+            _GITHUB_CACHE = "\n".join(project_summaries)
+            _GITHUB_CACHE_TIME = now
+            return _GITHUB_CACHE
         return "Could not retrieve GitHub data at the moment."
     except Exception as e:
         return f"GitHub fetch error: {e}"
