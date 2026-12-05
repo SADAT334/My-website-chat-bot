@@ -41,6 +41,7 @@ def extract_text_from_pdf() -> str:
         return f"Error extracting resume text: {e}"
 
 def get_github_projects(username: str = "SADAT334") -> str:
+ def get_github_projects(username: str = "SADAT334") -> str:
     """Fetches public repositories and tech stacks with a 1-hour TTL cache."""
     global _GITHUB_CACHE, _GITHUB_CACHE_TIME
     now = time.time()
@@ -49,18 +50,19 @@ def get_github_projects(username: str = "SADAT334") -> str:
         return _GITHUB_CACHE
 
     try:
-        url = f"https://api.github.com/users/{username}/repos"
+        url = f"https://api.github.com/users/{username}/repos?sort=created&direction=desc&per_page=15"
         headers = {"User-Agent": "Portfolio-Agent"}
         response = requests.get(url, headers=headers, timeout=5)
 
         if response.status_code == 200:
             repos = response.json()
             project_summaries = []
-            for repo in repos[:8]:
+            for repo in repos:
                 name = repo.get("name")
-                desc = repo.get("description", "No description provided")
-                lang = repo.get("language", "Various")
-                project_summaries.append(f"- **{name}** ({lang}): {desc}")
+                desc = repo.get("description") or "No description provided"
+                lang = repo.get("language") or "Various"
+                created = repo.get("created_at", "")[:10]  # YYYY-MM-DD
+                project_summaries.append(f"- **{name}** ({lang}, created {created}): {desc}")
             _GITHUB_CACHE = "\n".join(project_summaries)
             _GITHUB_CACHE_TIME = now
             return _GITHUB_CACHE
