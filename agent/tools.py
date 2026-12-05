@@ -41,13 +41,14 @@ def extract_text_from_pdf() -> str:
         return f"Error extracting resume text: {e}"
 
 def get_github_projects(username: str = "SADAT334") -> str:
- def get_github_projects(username: str = "SADAT334") -> str:
     """Fetches public repositories and tech stacks with a 1-hour TTL cache."""
     global _GITHUB_CACHE, _GITHUB_CACHE_TIME
     now = time.time()
 
     if _GITHUB_CACHE is not None and (now - _GITHUB_CACHE_TIME) < 3600:
+        print("⚡ GITHUB CACHE HIT (0.0s)")
         return _GITHUB_CACHE
+
     print("🌐 GITHUB CACHE MISS - fetching from GitHub API...")
 
     try:
@@ -62,12 +63,12 @@ def get_github_projects(username: str = "SADAT334") -> str:
                 name = repo.get("name")
                 desc = repo.get("description") or "No description provided"
                 lang = repo.get("language") or "Various"
-                created = repo.get("created_at", "")[:10]  # YYYY-MM-DD
+                created = repo.get("created_at", "")[:10]
                 project_summaries.append(f"- **{name}** ({lang}, created {created}): {desc}")
             _GITHUB_CACHE = "\n".join(project_summaries)
             _GITHUB_CACHE_TIME = now
             return _GITHUB_CACHE
-        return "Could not retrieve GitHub data at the moment."
+        return f"Could not retrieve GitHub data (status {response.status_code})."
     except Exception as e:
         return f"GitHub fetch error: {e}"
 

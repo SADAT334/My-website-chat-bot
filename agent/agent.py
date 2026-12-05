@@ -69,12 +69,22 @@ def get_resume_text():
 
 
 def build_system_instruction():
-    """Merges the Karoline persona with the cached resume."""
+    """Merges the Karoline persona with the cached resume and cached GitHub projects."""
     resume_text = get_resume_text()
+    github_text = get_github_projects()
+
     try:
-        return KAROLINE_PERSONA.format(resume_data=resume_text)
+        base_prompt = KAROLINE_PERSONA.format(resume_data=resume_text)
     except Exception:
-        return KAROLINE_PERSONA.replace("{resume_data}", resume_text)
+        base_prompt = KAROLINE_PERSONA.replace("{resume_data}", resume_text)
+
+    return (
+        f"{base_prompt}\n\n"
+        f"### SADAT'S PUBLIC GITHUB REPOSITORIES (with creation dates):\n"
+        f"{github_text}\n\n"
+        f"When asked about Sadat's GitHub projects (such as his first, oldest, or newest repo), "
+        f"use the exact repository names and creation dates listed above."
+    )
 
 
 # ---------------------------------------------------------------- #
@@ -161,7 +171,6 @@ def run_agent_chat(message, history=None):
                 history=sdk_history,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
-                    tools=[get_github_projects],
                 ),
             )
             response = chat.send_message(message)
