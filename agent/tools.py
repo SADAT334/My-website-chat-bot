@@ -32,7 +32,7 @@ def _read_single_pdf(paths: list[str], label: str) -> str | None:
 
 
 def extract_text_from_pdf() -> str:
-    """Extracts text from both English and German resume PDFs with built-in caching."""
+    """Extracts text from Sadat's English resume PDF with built-in caching."""
     global _RESUME_CACHE
 
     if _RESUME_CACHE is not None:
@@ -47,13 +47,6 @@ def extract_text_from_pdf() -> str:
             [
                 os.path.join(current_dir, "Resume_Sadat_Mahmud_EN.pdf"),
                 os.path.join(project_root, "Resume_Sadat_Mahmud_EN.pdf"),
-            ],
-        ),
-        (
-            "German Lebenslauf (Lebenslauf_Sadat_Mahmud.pdf)",
-            [
-                os.path.join(current_dir, "Lebenslauf_Sadat_Mahmud.pdf"),
-                os.path.join(project_root, "Lebenslauf_Sadat_Mahmud.pdf"),
             ],
         ),
     ]
@@ -72,7 +65,7 @@ def extract_text_from_pdf() -> str:
     if not extracted_sections:
         if errors:
             return "Error extracting resume text: " + " | ".join(errors)
-        return "No resume PDFs found in project or agent directory."
+        return "No resume PDF found in project or agent directory."
 
     combined_text = "\n\n".join(extracted_sections)
     if errors:
