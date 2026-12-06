@@ -47,8 +47,6 @@ def extract_text_from_pdf() -> str:
             [
                 os.path.join(current_dir, "Resume_Sadat_Mahmud_EN.pdf"),
                 os.path.join(project_root, "Resume_Sadat_Mahmud_EN.pdf"),
-                os.path.join(current_dir, "Resume_Sadat_Mahmud-2.pdf"),
-                os.path.join(project_root, "Resume_Sadat_Mahmud-2.pdf"),
             ],
         ),
         (
