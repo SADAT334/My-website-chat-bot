@@ -1,7 +1,7 @@
 # agent/tools.py
 import os
-import requests
 import time
+import requests
 from pypdf import PdfReader
 
 # Global cache for resume text
@@ -10,35 +10,79 @@ _RESUME_CACHE = None
 _GITHUB_CACHE = None
 _GITHUB_CACHE_TIME = 0
 
+
+def _read_single_pdf(paths: list[str], label: str) -> str | None:
+    """Finds the first existing PDF path in `paths` and extracts its text."""
+    pdf_path = next((p for p in paths if os.path.exists(p)), None)
+    if not pdf_path:
+        return None
+
+    reader = PdfReader(pdf_path)
+    pages = []
+    for page in reader.pages:
+        extracted = page.extract_text()
+        if extracted:
+            pages.append(extracted.strip())
+
+    content = "\n".join(pages).strip()
+    if not content:
+        return None
+
+    return f"=== {label} ===\n{content}"
+
+
 def extract_text_from_pdf() -> str:
-    """Extracts all text content from Sadat's resume PDF file with built-in caching."""
+    """Extracts text from both English and German resume PDFs with built-in caching."""
     global _RESUME_CACHE
-    
+
     if _RESUME_CACHE is not None:
         return _RESUME_CACHE
 
-    # Dynamically locate the PDF relative to this script's folder (inside agent/)
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    pdf_path = os.path.join(current_dir, "Resume_Sadat_Mahmud-2.pdf")
+    project_root = os.path.abspath(os.path.join(current_dir, ".."))
 
-    # Fallback check in root directory just in case
-    if not os.path.exists(pdf_path):
-        pdf_path = "Resume_Sadat_Mahmud-2.pdf"
-        if not os.path.exists(pdf_path):
-            return "Resume PDF not found in project or agent directory."
-    
-    try:
-        reader = PdfReader(pdf_path)
-        text = ""
-        for page in reader.pages:
-            extracted = page.extract_text()
-            if extracted:
-                text += extracted + "\n"
-        
-        _RESUME_CACHE = text.strip()
-        return _RESUME_CACHE
-    except Exception as e:
-        return f"Error extracting resume text: {e}"
+    resume_sources = [
+        (
+            "English Resume (Resume_Sadat_Mahmud_EN.pdf)",
+            [
+                os.path.join(current_dir, "Resume_Sadat_Mahmud_EN.pdf"),
+                os.path.join(project_root, "Resume_Sadat_Mahmud_EN.pdf"),
+                os.path.join(current_dir, "Resume_Sadat_Mahmud-2.pdf"),
+                os.path.join(project_root, "Resume_Sadat_Mahmud-2.pdf"),
+            ],
+        ),
+        (
+            "German Lebenslauf (Lebenslauf_Sadat_Mahmud.pdf)",
+            [
+                os.path.join(current_dir, "Lebenslauf_Sadat_Mahmud.pdf"),
+                os.path.join(project_root, "Lebenslauf_Sadat_Mahmud.pdf"),
+            ],
+        ),
+    ]
+
+    extracted_sections = []
+    errors = []
+
+    for label, paths in resume_sources:
+        try:
+            section = _read_single_pdf(paths, label)
+            if section:
+                extracted_sections.append(section)
+        except Exception as e:
+            errors.append(f"{label}: {e}")
+
+    if not extracted_sections:
+        if errors:
+            return "Error extracting resume text: " + " | ".join(errors)
+        return "No resume PDFs found in project or agent directory."
+
+    combined_text = "\n\n".join(extracted_sections)
+    if errors:
+        combined_text += "\n\n[Partial extraction warnings: " + " | ".join(errors) + "]"
+
+    _RESUME_CACHE = combined_text
+    return _RESUME_CACHE
+
 
 def get_github_projects(username: str = "SADAT334") -> str:
     """Fetches public repositories and tech stacks with a 1-hour TTL cache."""
@@ -71,4 +115,3 @@ def get_github_projects(username: str = "SADAT334") -> str:
         return f"Could not retrieve GitHub data (status {response.status_code})."
     except Exception as e:
         return f"GitHub fetch error: {e}"
-
